@@ -1,0 +1,25 @@
+name: Exact report request
+description: Ask for the exact execution report for one wallet (not on sale yet; the first one is free when it opens). Requests are public.
+title: "Exact report request"
+labels: ["report-request"]
+body:
+  - type: input
+    id: wallet_id
+    attributes:
+      label: Wallet id from the fill check page
+      description: The short id shown on the page. Do not paste a private key or seed phrase. We never ask for one.
+    validations:
+      required: true
+  - type: input
+    id: price_seen
+    attributes:
+      label: Price shown on the page
+    validations:
+      required: true
+  - type: dropdown
+    id: would_pay
+    attributes:
+      label: Would you pay this price for it?
+      options: ["Yes", "Yes, if it were cheaper", "No, but I want the free one"]
+    validations:
+      required: true

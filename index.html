@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fill check</title>
+<meta name="claude:search" content="A free fill check for Pump.fun traders: enter a Solana wallet and see how much it paid for landing behind other traders in the same block, with its worst fills listed. Big figures, a bar breakdown and a table, in a data-desk style.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#555,#a8a8a8);--line:light-dark(#e3e3e3,#2a2a2a);--field:light-dark(#b8f5d0,#0f2a1c);--fink:light-dark(#0b0b0b,#d6fbe4);--bar:light-dark(#111,#f2f2f2);--acc:light-dark(#d1341f,#ff6b55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 14px}
+h2{font-size:24px;margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.field{background:var(--field);color:var(--fink);padding:40px 0 34px}
+.lede{max-width:62ch;margin:0 0 22px;font-size:18px}
+form{display:flex;flex-wrap:wrap;gap:10px}
+input,select,button{font:16px Inter,sans-serif;min-height:46px;border-radius:6px;border:1px solid currentColor;padding:0 14px;background:var(--bg);color:var(--ink)}
+input{flex:1 1 360px}
+button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer;border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding:34px 0;border-bottom:1px solid var(--line)}
+.big{font-size:clamp(34px,4.4vw,52px);line-height:1}
+.big.acc{color:var(--acc)}
+.nums p{margin:6px 0 0;font-size:14.5px;color:var(--mute)}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:13em minmax(0,1fr) 4em;gap:12px;align-items:center;margin:8px 0;font-size:15px}
+.track{height:14px;background:var(--line);border-radius:3px;overflow:hidden}.track i{display:block;height:100%;background:var(--bar)}
+.track i.a{background:var(--acc)}
+.v{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.note{color:var(--mute);font-size:14px;max-width:70ch}
+#out[hidden],#wait[hidden]{display:none}
+a{color:inherit}
+.btn{display:inline-block;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;text-decoration:none}
+@media(max-width:820px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:9em minmax(0,1fr) 3.6em}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="field"><div class="wrap">
+ <h1>How much did landing late cost your bot?</h1>
+ <p class="lede">Enter a coin to see its sell-off risk when it crossed 70 SOL and what happened next. Or enter a wallet that trades Pump.fun curves: for every buy, we compare the price it got with the block's opening price, before other traders in the same block moved it.</p>
+ <form id="f"><input id="w" placeholder="Wallet or coin address" autocomplete="off" spellcheck="false" required>
+  <select id="d" aria-label="Day"></select>
+  <button>Check fills</button></form>
+</div></div>
+<div class="wrap">
+ <p id="wait" class="note" hidden style="padding:24px 0">Reading the recorded blocks…</p>
+ <div id="out" hidden>
+  <div class="nums" id="numsbox">
+   <div><div class="big acc" id="n-cost"></div><p>SOL paid for being behind other traders in the block</p></div>
+   <div><div class="big" id="n-behind"></div><p>of buys landed behind someone else in the same block</p></div>
+   <div><div class="big" id="n-med"></div><p>median extra price paid when behind</p></div>
+   <div><div class="big" id="n-buys"></div><p>curve buys that day</p></div>
+  </div>
+
+  <section><h2>Bought just before a mass sell-off</h2><p class="note" id="dumped"></p></section>
+  <section><h2>Day by day</h2><p class="note">SOL this wallet paid for landing behind others, each day on record. A dash means under the listing floor or no buys.</p><div class="scroll"><table class="stack"><thead><tr><th>Day (UTC)</th><th>SOL paid</th><th>Buys behind</th></tr></thead><tbody id="trend"></tbody></table></div></section>
+  <section><h2>Who got there first</h2><p class="note">Wallets whose buys landed ahead of yours in the same block, most often first.</p><div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th>Times ahead of you</th></tr></thead><tbody id="riv"></tbody></table></div></section>
+  <section><h2>Worst fills</h2><div class="scroll"><table class="stack"><thead><tr><th>Transaction</th><th>SOL</th><th>Above block open</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="note" id="foot"></p></section>
+  <section id="exact"><h2>Exact report</h2><p>Exact report for this wallet: 0.25 SOL. Not on sale yet. Leave a request and get the first one free when it opens.</p><p class="note">The check above covers one day. The exact report rebuilds every buy of this wallet over 7 days from the curve reserves, with each finding tied to its transaction and block so you can verify it on any explorer.</p><p><a id="req" class="btn" href="#" rel="noopener" target="_blank">Request the exact report</a></p><p class="note">The request opens a short form on GitHub, needs a GitHub account and is public there. It carries only the short wallet id below, not your address. Never share a private key or seed phrase: we will never ask for one. Wallet id: <code id="rid"></code></p></section>
+ </div>
+ <section id="tracker"><h2>Sell-off tracker</h2><p class="note">Coins where 50 or more wallets sold together in a single block, and what other buyers had put into them in the two minutes before. Wallets that sold in that block are not counted as buyers.</p><div class="scroll"><table class="stack"><thead><tr><th>Day (UTC)</th><th>Coins sold off</th><th>Median sellers in the block</th><th>Wallets caught, counted per coin</th><th>SOL they put in</th></tr></thead><tbody id="trk"></tbody></table></div></section>
+ <section class="about"><h2>How this works</h2>
+  <p class="note">By qasqourus, part of Launch data notes. Every Pump.fun curve trade is recorded from the public chain and checked against the price at the start of its block. The results for each day are computed once and published as static files: when you check a wallet, your browser downloads that day's file for wallets starting with the same character and looks the address up itself. No address you type is sent to us or stored, and the page sets no cookies.</p>
+  <p class="note">Listed: wallets that paid at least 1 SOL in a day for landing behind others. Standard SOL curves only; blocks in which a coin launched are left out, so the cost is a floor. Figures are reproducible from the chain. This is measurement, not financial advice, and nothing here is an offer to buy or sell any token.</p>
+ </section>
+</div>
+<script>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let days=[];
+fetch('data/days.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{days=d.reverse();$('d').innerHTML=days.map(x=>`<option value="${esc(x.day)}">${esc(x.day)}</option>`).join('');
+  const n=v=>v==null?'–':Number(v).toLocaleString();
+  $('trk').innerHTML=days.filter(x=>x.coins_dumped!=null).map(x=>`<tr><td>${esc(x.day)}</td><td>${n(x.coins_dumped)}</td><td>${n(x.median_sellers_per_dump)}</td><td>${n(x.all_buyers_into_dumps)}</td><td>${n(x.all_sol_into_dumps)}</td></tr>`).join('')});
+const say=t=>{$('out').hidden=true;$('wait').hidden=false;$('wait').textContent=t};
+async function run(e){
+  e?.preventDefault();
+  const w=$('w').value.trim(); if(!w)return;
+  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w))return say("That doesn't look like a Solana wallet or coin address.");
+  const day=$('d').value; say('Looking it up…');
+  try{
+    const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(w)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+    const one=await fetch(`data/${day}/${h}.json`,{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+    const c=one.coin;
+    if(c){
+      const end=c.sold_off==null?'The two minutes after it are not fully recorded.':c.sold_off?`${c.lead_s} seconds later, ${c.max_sellers} wallets sold it together in a single block.`:`No block in the next two minutes had 50 or more sellers (the most was ${c.max_sellers??0}).`;
+      return say(`Coin crossed 70 SOL at ${c.crossed_utc} UTC on ${day}. Sell-off risk at that moment: ${c.risk}${c.flag?', flagged':''} (the score is frozen and uses only trades up to the crossing${c.fresh?'':'; this day was used to build or check it'}). ${end}`);
+    }
+    const s=one.wallet, meta=days.find(x=>x.day===day);
+    if(!s)return say(`This wallet paid less than ${meta?.min_cost_sol??1} SOL for landing late on ${day}, or made no curve buys that day.`);
+    $('n-cost').textContent=s.cost_sol.toFixed(2);
+    $('n-behind').textContent=s.behind_pct.toFixed(0)+'%';
+    const dm=s.dumped;
+    $('dumped').textContent=dm?`${dm.sol.toFixed(2)} SOL over ${dm.buys} buys went into coins where, within the next two minutes, ${meta?.dump_wallets??50} or more wallets sold together in a single block.${meta.coins_dumped!=null?` That day ${meta.coins_dumped} coins had such a sell-off, and listed wallets put ${meta.listed_sol_into_dumps.toLocaleString()} SOL into them.`:''}`:`None of this wallet's buys came in the two minutes before a block where ${meta?.dump_wallets??50} or more wallets sold the same coin together.`;
+    const fl=s.flagged;
+    if(fl)$('dumped').textContent+=` In the two minutes after a coin crossed 70 SOL with a high sell-off score, this wallet bought ${fl.sol.toFixed(2)} SOL over ${fl.buys} buys; ${fl.sol_sold_off.toFixed(2)} SOL of that went into coins that were then sold off.`;
+    $('n-med').textContent=s.median_extra_pct==null?'–':'+'+s.median_extra_pct.toFixed(1)+'%';
+    $('n-buys').textContent=s.buys.toLocaleString();
+    $('riv').innerHTML=s.rivals.map(r=>`<tr><td><a href="https://solscan.io/account/${esc(r.wallet)}">${esc(r.wallet.slice(0,6))}…${esc(r.wallet.slice(-4))}</a></td><td>${r.times}</td></tr>`).join('')||'<tr><td colspan="2">Nobody got ahead of this wallet.</td></tr>';
+    $('rows').innerHTML=s.worst.map(r=>`<tr><td><a href="https://solscan.io/tx/${esc(r.sig)}">${esc(r.sig.slice(0,10))}…</a></td><td>${r.sol.toFixed(3)}</td><td>+${r.extra_pct.toFixed(1)}%</td></tr>`).join('');
+    $('foot').textContent=`${day} (UTC). ${s.sol.toFixed(2)} SOL bought. Standard SOL curves; launch blocks left out, so the cost is a floor. Across all wallets that day: ${meta.total_cost_sol.toLocaleString()} SOL, ${meta.wallets.toLocaleString()} wallets listed.`;
+    const hist=[[day,s]];
+    $('trend').innerHTML=hist.map(([d,v])=>`<tr><td>${esc(d)}</td><td>${v?v.cost_sol.toFixed(2):'–'}</td><td>${v?v.behind_pct.toFixed(0)+'%':'–'}</td></tr>`).join('');
+    const rid=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(w)))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+    $('rid').textContent=rid;
+    $('req').href=`https://github.com/qasqourus-dev/fillcheck/issues/new?template=exact-report.yml&wallet_id=${rid}&price_seen=${encodeURIComponent('0.25 SOL')}`;
+    $('wait').hidden=true;$('out').hidden=false;
+  }catch(err){say('The lookup failed: '+err.message)}
+}
+$('f').addEventListener('submit',run);
+}</script>
+</body></html>
